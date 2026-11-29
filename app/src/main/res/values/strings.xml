@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">zrok</string>
+    <string name="notif_channel">zrok tunnels</string>
+    <string name="notif_title">zrok</string>
+    <string name="notif_text">%1$d active tunnel(s)</string>
+    <string name="notif_stop">Stop all</string>
+</resources>
