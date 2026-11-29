@@ -33,4 +33,37 @@ internal object SdkBridge {
 
     suspend fun disable(env: ZrokEnvironment): Any? =
         env.disable()
+
+    suspend fun createProxyShare(m: ZrokManager, url: String, isPrivate: Boolean): Any? =
+        m.createProxyShare(url, isPrivate)
+
+    suspend fun createWebShare(m: ZrokManager, path: String, isPrivate: Boolean): Any? =
+        m.createWebShare(path, isPrivate)
+
+    suspend fun createTcpTunnelShare(m: ZrokManager, host: String, port: Int, isPrivate: Boolean): Any? =
+        m.createTcpTunnelShare(host, port, isPrivate)
+
+    suspend fun createUdpTunnelShare(m: ZrokManager, host: String, port: Int, isPrivate: Boolean): Any? =
+        m.createUdpTunnelShare(host, port, isPrivate)
+
+    suspend fun createSocksShare(m: ZrokManager, isPrivate: Boolean): Any? =
+        m.createSocksShare(isPrivate)
+
+    suspend fun createDriveShare(m: ZrokManager, rootPath: String, isPrivate: Boolean): Any? =
+        m.createDriveShare(rootPath, isPrivate)
+
+    suspend fun deleteShare(m: ZrokManager, shareToken: String): Any? =
+        m.deleteShare(shareToken)
+
+    suspend fun hostTcpTunnel(t: ZrokTunnel, shareToken: String, host: String, port: Int): Any? =
+        t.hostTcpTunnel(shareToken, host, port)
+
+    suspend fun hostUdpTunnel(t: ZrokTunnel, shareToken: String, host: String, port: Int): Any? =
+        t.hostUdpTunnel(shareToken, host, port)
+
+    suspend fun hostSocks(t: ZrokTunnel, shareToken: String, username: String?, password: String?): Any? =
+        t.hostSocks(shareToken, username, password)
+
+    suspend fun hostDrive(t: ZrokTunnel, shareToken: String, rootPath: String): Any? =
+        t.hostDrive(shareToken, rootPath)
 }

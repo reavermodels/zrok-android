@@ -11,3 +11,25 @@ data class EnvironmentState(
         const val DEFAULT_API_ENDPOINT = "https://api.zrok.io"
     }
 }
+
+/** Parameters used to create a share (mirrors `zrok share`). */
+data class ShareParams(
+    val shareMode: ShareMode,
+    val backendMode: BackendMode,
+    val target: String,
+    val socksUsername: String? = null,
+    val socksPassword: String? = null,
+)
+
+/** A share created on the zrok controller, persisted locally. */
+data class ShareRecord(
+    val token: String,
+    val shareMode: ShareMode,
+    val backendMode: BackendMode,
+    val target: String,
+    val frontendEndpoints: List<String> = emptyList(),
+    val socksUsername: String? = null,
+    val socksPassword: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val hosting: Boolean = false,
+)

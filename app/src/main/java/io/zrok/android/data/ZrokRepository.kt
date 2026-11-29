@@ -90,7 +90,79 @@ class ZrokRepository(context: Context) {
         _environment.value = next
     }
 
+    private val _shares = MutableStateFlow(registry.shares())
+    val shares: StateFlow<List<ShareRecord>> = _shares.asStateFlow()
 
+    fun share(token: String): ShareRecord? = _shares.value.firstOrNull { it.token == token }
+
+    suspend fun createShare(params: ShareParams): Result<ShareRecord> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(params.target.isNotBlank()) { "target must not be blank" }
+                if (params.backendMode.requiresHostPort) {
+                    require(Net.isValidHostPort(params.target)) {
+                        "target must look like host:port"
+                    }
+                }
+                val isPrivate = params.shareMode == ShareMode.PRIVATE
+                val manager = ZrokManager(environmentInstance())
+                val raw: Any? = when (params.backendMode) {
+                    BackendMode.PROXY -> SdkBridge.createProxyShare(manager, params.target, isPrivate)
+                    BackendMode.WEB -> SdkBridge.createWebShare(manager, params.target, isPrivate)
+                    BackendMode.TCP_TUNNEL ->
+                        SdkBridge.createTcpTunnelShare(manager, Net.hostOf(params.target), Net.portOf(params.target), isPrivate)
+                    BackendMode.UDP_TUNNEL ->
+                        SdkBridge.createUdpTunnelShare(manager, Net.hostOf(params.target), Net.portOf(params.target), isPrivate)
+                    BackendMode.SOCKS -> SdkBridge.createSocksShare(manager, isPrivate)
+                    BackendMode.DRIVE -> SdkBridge.createDriveShare(manager, params.target, isPrivate)
+                }
+                val token = SdkShapes.tokenOf(raw)
+                    ?: error("SDK response did not expose a share token")
+                val endpoints = SdkShapes.endpointsOf(raw).ifEmpty {
+                    if (params.shareMode == ShareMode.PUBLIC) {
+                        listOf("https://" + token + ".share.zrok.io")
+                    } else {
+                        emptyList()
+                    }
+                }
+                val record = ShareRecord(
+                    token = token,
+                    shareMode = params.shareMode,
+                    backendMode = params.backendMode,
+                    target = params.target,
+                    frontendEndpoints = endpoints,
+                    socksUsername = params.socksUsername,
+                    socksPassword = params.socksPassword,
+                )
+                registry.saveShare(record)
+                _shares.update { list -> list.filterNot { it.token == token } + record }
+                record
+            }
+        }
+
+    suspend fun deleteShare(token: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val manager = ZrokManager(environmentInstance())
+                SdkBridge.deleteShare(manager, token)
+                registry.deleteShare(token)
+                _shares.update { list -> list.filterNot { it.token == token } }
+            }
+        }
+
+    /** Called by the tunnel host service when a backend starts or stops. */
+    fun markHosting(token: String, hosting: Boolean) {
+        registry.setHosting(token, hosting)
+        _shares.update { list ->
+            list.map { if (it.token == token) it.copy(hosting = hosting) else it }
+        }
+    }
+
+    /** The SDK foreground service hosts one tunnel at a time. */
+    fun clearHostingFlags() {
+        _shares.value.filter { it.hosting }.forEach { registry.setHosting(it.token, false) }
+        _shares.update { list -> list.map { it.copy(hosting = false) } }
+    }
 
 
 }
