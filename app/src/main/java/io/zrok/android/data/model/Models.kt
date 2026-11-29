@@ -33,3 +33,12 @@ data class ShareRecord(
     val createdAt: Long = System.currentTimeMillis(),
     val hosting: Boolean = false,
 )
+
+/** A private share access (mirrors `zrok access private`). Ephemeral by design:
+ *  the data-plane dial lives only as long as the process that started it. */
+data class AccessRecord(
+    val shareToken: String,
+    val bindAddress: String,
+    val createdAt: Long = System.currentTimeMillis(),
+    val active: Boolean = false,
+)

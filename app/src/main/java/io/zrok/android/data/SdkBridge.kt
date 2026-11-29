@@ -66,4 +66,13 @@ internal object SdkBridge {
 
     suspend fun hostDrive(t: ZrokTunnel, shareToken: String, rootPath: String): Any? =
         t.hostDrive(shareToken, rootPath)
+
+    suspend fun createAccess(m: ZrokManager, shareToken: String, bindAddress: String?): Any? =
+        m.createAccess(shareToken, bindAddress)
+
+    suspend fun startLocalAccess(t: ZrokTunnel, shareToken: String, localPort: Int): Any? =
+        t.startLocalAccess(shareToken, localPort)
+
+    suspend fun startUdpAccess(t: ZrokTunnel, shareToken: String, localPort: Int): Any? =
+        t.startUdpAccess(shareToken, localPort)
 }

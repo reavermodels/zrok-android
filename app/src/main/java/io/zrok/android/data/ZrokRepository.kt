@@ -164,5 +164,52 @@ class ZrokRepository(context: Context) {
         _shares.update { list -> list.map { it.copy(hosting = false) } }
     }
 
+    private val _accesses = MutableStateFlow<List<AccessRecord>>(emptyList())
+    val accesses: StateFlow<List<AccessRecord>> = _accesses.asStateFlow()
 
+    /** Access objects are runtime-only: the SDK model is not serializable. */
+    private val accessObjects = mutableMapOf<String, Any>()
+
+    suspend fun createAccess(shareToken: String, bindAddress: String): Result<AccessRecord> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(shareToken.isNotBlank()) { "share token must not be blank" }
+                val manager = ZrokManager(environmentInstance())
+                val raw = SdkBridge.createAccess(manager, shareToken, bindAddress.trim().ifBlank { null })
+                accessObjects[shareToken] = raw
+                val record = AccessRecord(
+                    shareToken = shareToken,
+                    bindAddress = bindAddress.ifBlank { "auto" },
+                    active = false,
+                )
+                _accesses.update { list ->
+                    list.filterNot { it.shareToken == shareToken } + record
+                }
+                record
+            }
+        }
+
+    suspend fun deleteAccess(record: AccessRecord): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                accessObjects.remove(record.shareToken)?.let { access ->
+                    val manager = ZrokManager(environmentInstance())
+                    SdkBridge.deleteAccess(manager, access)
+                }
+                _accesses.update { list ->
+                    list.filterNot { it.shareToken == record.shareToken }
+                }
+            }
+        }
+
+    /** Called by the tunnel host service when a dial starts or stops. */
+    fun markAccessActive(shareToken: String, active: Boolean) {
+        _accesses.update { list ->
+            list.map { if (it.shareToken == shareToken) it.copy(active = active) else it }
+        }
+    }
+
+    fun clearAccessFlags() {
+        _accesses.update { list -> list.map { it.copy(active = false) } }
+    }
 }
