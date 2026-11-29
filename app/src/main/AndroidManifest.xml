@@ -25,6 +25,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The SDK's io.github.aldan9610.zrok.android.tunnel.ZrokTunnelService
+             is merged into the manifest from the zrok-android library. -->
     </application>
 
 </manifest>
