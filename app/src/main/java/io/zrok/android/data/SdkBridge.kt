@@ -6,15 +6,8 @@ import io.github.aldan9610.zrok.core.ZrokTunnel
 
 /**
  * Single funnel for every zrok-kotlin-sdk call.
- *
- * Each wrapper is generated against the SDK signatures discovered at build
- * time (scripts/sdk_api_dump.txt). When the SDK offers overloads (for
- * example ZrokTunnel.hostTcpTunnel), the overload whose parameters match
- * best is selected, so SDK drift is fixed in exactly one file.
- *
- * All wrappers are `suspend` and return `Any?`: the SDK model types are
- * generated code that changes between spec versions; [SdkShapes] reads them
- * reflectively instead of hard-coding getters.
+ * Bodies match the signatures discovered from the SDK source
+ * (see scripts/sdk_api_dump.txt in the build workspace).
  */
 internal object SdkBridge {
 
@@ -28,11 +21,14 @@ internal object SdkBridge {
             .firstOrNull { it.name == "deleteAccess" && it.parameterCount == 1 }
             ?.invoke(m, access)
 
-    suspend fun enable(env: ZrokEnvironment, accountToken: String, description: String, apiEndpoint: String): Any? =
-        env.enable(accountToken, description, apiEndpoint)
+    suspend fun enable(
+        env: ZrokEnvironment,
+        accountToken: String,
+        description: String,
+        apiEndpoint: String,
+    ): Any? = env.enable(accountToken, description, host = apiEndpoint)
 
-    suspend fun disable(env: ZrokEnvironment): Any? =
-        env.disable()
+    suspend fun disable(env: ZrokEnvironment): Any? = env.disable()
 
     suspend fun createProxyShare(m: ZrokManager, url: String, isPrivate: Boolean): Any? =
         m.createProxyShare(url, isPrivate)
@@ -67,12 +63,13 @@ internal object SdkBridge {
     suspend fun hostDrive(t: ZrokTunnel, shareToken: String, rootPath: String): Any? =
         t.hostDrive(shareToken, rootPath)
 
-    suspend fun createAccess(m: ZrokManager, shareToken: String, bindAddress: String?): Any? =
-        m.createAccess(shareToken, bindAddress)
+    suspend fun createAccess(m: ZrokManager, shareToken: String): Any? =
+        m.createAccess(shareToken)
 
-    suspend fun startLocalAccess(t: ZrokTunnel, shareToken: String, localPort: Int): Any? =
-        t.startLocalAccess(shareToken, localPort)
-
-    suspend fun startUdpAccess(t: ZrokTunnel, shareToken: String, localPort: Int): Any? =
-        t.startUdpAccess(shareToken, localPort)
+    /** Opens a local listener for a private share; port 0 = ephemeral. */
+    suspend fun dialShare(t: ZrokTunnel, shareToken: String, bindAddress: String): Any? =
+        t.startLocalAccess(
+            shareToken,
+            bindAddress.substringAfterLast(':').filter { it.isDigit() }.toIntOrNull() ?: 0,
+        )
 }
