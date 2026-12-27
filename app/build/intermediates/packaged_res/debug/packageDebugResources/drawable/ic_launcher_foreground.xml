@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- two nodes joined by a link: the zrok sharing metaphor -->
+    <path
+        android:fillColor="#3DDC84"
+        android:pathData="M24,54a10,10 0 1,0 20,0a10,10 0 1,0 -20,0" />
+    <path
+        android:fillColor="#3DDC84"
+        android:pathData="M64,54a10,10 0 1,0 20,0a10,10 0 1,0 -20,0" />
+    <path
+        android:fillColor="#B8F2CE"
+        android:pathData="M42,50h24v8h-24z" />
+</vector>

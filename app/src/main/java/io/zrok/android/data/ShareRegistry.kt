@@ -60,8 +60,6 @@ internal class ShareRegistry(context: Context) {
                     hosting = o.optBoolean("hosting"),
                     socksUsername = o.optString("socksUser").takeIf { it.isNotBlank() },
                     socksPassword = o.optString("socksPass").takeIf { it.isNotBlank() },
-                    socksUsername = o.optString("socksUser").takeIf { it.isNotBlank() },
-                    socksPassword = o.optString("socksPass").takeIf { it.isNotBlank() },
                 )
             }
         }.getOrDefault(emptyList())

@@ -4,11 +4,9 @@ An Android client for [zrok](https://github.com/openziti/zrok): share local
 services, files and tunnels from your phone over the
 [OpenZiti](https://openziti.io) zero-trust overlay. Built as a clean-room
 Kotlin implementation on top of
-[zrok-kotlin-sdk](https://github.com/aldan9610/zrok-kotlin-sdk).
+[zrok-kotlin-sdk](https://github.com/reavermodels/zrok-kotlin-sdk).
 
-**Download the latest APK from [Releases](https://github.com/aldan9610/zrok-android/releases/latest).**
-
-**Download the latest APK from [Releases](https://github.com/aldan9610/zrok-android/releases/latest).**
+**Download the latest APK from [Releases](https://github.com/reavermodels/zrok-android/releases/latest).**
 
 ## Features
 
@@ -101,8 +99,8 @@ exposes; the Settings tab stores the value for the enabled environment.
 
 - [zrok](https://github.com/openziti/zrok) and
   [OpenZiti](https://github.com/openziti) - NetFoundry, Apache-2.0.
-- [zrok-kotlin-sdk](https://github.com/aldan9610/zrok-kotlin-sdk) -
-  aldan9610, Apache-2.0.
+- [zrok-kotlin-sdk](https://github.com/reavermodels/zrok-kotlin-sdk) -
+  reavermodels, Apache-2.0.
 
 ## License
 

@@ -9,14 +9,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import io.zrok.android.data.model.BackendMode
 import io.zrok.android.data.model.EnvironmentState
+import io.zrok.android.data.model.AccessRecord
 import io.zrok.android.data.model.ShareMode
 import io.zrok.android.data.model.ShareParams
 import io.zrok.android.data.model.ShareRecord
 import io.zrok.android.util.Net
 import io.github.aldan9610.zrok.android.EncryptedZrokStateStore
+import io.github.aldan9610.zrok.core.ZrokConfig
 import io.github.aldan9610.zrok.core.ZrokEnvironment
 import io.github.aldan9610.zrok.core.ZrokManager
-import io.github.aldan9610.zrok.core.ZrokTunnel
+import io.github.aldan9610.zrok.core.tunnel.ZrokTunnel
 
 /**
  * Single source of truth for zrok state in the app.
@@ -42,7 +44,13 @@ class ZrokRepository(context: Context) {
     /** Rehydrates (or creates) the SDK environment backed by encrypted storage. */
     fun environmentInstance(): ZrokEnvironment =
         environmentInstance
-            ?: ZrokEnvironment(stateStore = EncryptedZrokStateStore(appContext))
+            ?: ZrokEnvironment(
+                // The saved endpoint is the real controller base URL; it goes
+                // into ZrokConfig (what the SDK actually dials). The `host`
+                // parameter of enable() is only a descriptive label.
+                config = ZrokConfig(apiEndpoint = _environment.value.apiEndpoint),
+                stateStore = EncryptedZrokStateStore(appContext),
+            )
                 .also {
                     runCatching { it.load() }
                     environmentInstance = it
@@ -58,7 +66,6 @@ class ZrokRepository(context: Context) {
                     environmentInstance(),
                     accountToken,
                     description,
-                    _environment.value.apiEndpoint,
                 )
                 val state = _environment.value.copy(
                     enabled = true,
@@ -88,6 +95,9 @@ class ZrokRepository(context: Context) {
         )
         registry.saveEnvironment(next)
         _environment.value = next
+        // The cached SDK environment points at the old controller; rebuild it
+        // on the next use so the new endpoint actually takes effect.
+        environmentInstance = null
     }
 
     private val _shares = MutableStateFlow(registry.shares())
@@ -105,6 +115,16 @@ class ZrokRepository(context: Context) {
                     }
                 }
                 val isPrivate = params.shareMode == ShareMode.PRIVATE
+                if (!isPrivate) {
+                    // The public zrok frontend speaks HTTP(S): only proxy,
+                    // web and drive make sense publicly, like `zrok2 share
+                    // public` (socks/tcpTunnel/udpTunnel are private-only).
+                    require(
+                        params.backendMode == BackendMode.PROXY ||
+                            params.backendMode == BackendMode.WEB ||
+                            params.backendMode == BackendMode.DRIVE,
+                    ) { "backend ${params.backendMode.wire} is private-only; switch the share to private" }
+                }
                 val manager = ZrokManager(environmentInstance())
                 val raw: Any? = when (params.backendMode) {
                     BackendMode.PROXY -> SdkBridge.createProxyShare(manager, params.target, isPrivate)
@@ -113,7 +133,7 @@ class ZrokRepository(context: Context) {
                         SdkBridge.createTcpTunnelShare(manager, Net.hostOf(params.target), Net.portOf(params.target), isPrivate)
                     BackendMode.UDP_TUNNEL ->
                         SdkBridge.createUdpTunnelShare(manager, Net.hostOf(params.target), Net.portOf(params.target), isPrivate)
-                    BackendMode.SOCKS -> SdkBridge.createSocksShare(manager, isPrivate)
+                    BackendMode.SOCKS -> SdkBridge.createSocksShare(manager)
                     BackendMode.DRIVE -> SdkBridge.createDriveShare(manager, params.target, isPrivate)
                 }
                 val token = SdkShapes.tokenOf(raw)
@@ -176,7 +196,7 @@ class ZrokRepository(context: Context) {
                 require(shareToken.isNotBlank()) { "share token must not be blank" }
                 val manager = ZrokManager(environmentInstance())
                 val raw = SdkBridge.createAccess(manager, shareToken, bindAddress.trim().ifBlank { null })
-                accessObjects[shareToken] = raw
+                raw?.let { accessObjects[shareToken] = it }
                 val record = AccessRecord(
                     shareToken = shareToken,
                     bindAddress = bindAddress.ifBlank { "auto" },

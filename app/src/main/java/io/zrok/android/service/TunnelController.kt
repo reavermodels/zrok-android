@@ -38,8 +38,13 @@ object TunnelController {
                 )
             BackendMode.DRIVE ->
                 ZrokTunnelService.startDriveTunnel(context, record.token, record.target)
-            // proxy / web backends are served by the controller itself
-            else -> return
+            BackendMode.PROXY ->
+                // proxy shares need the data plane too: the public frontend
+                // terminates TLS and forwards over ziti; this device serves
+                // the bytes by reverse-proxying the target URL.
+                ZrokTunnelService.startProxyTunnel(context, record.token, record.target)
+            BackendMode.WEB ->
+                ZrokTunnelService.startWebTunnel(context, record.token, record.target)
         }
         with(ServiceLocator.repository) {
             clearHostingFlags()

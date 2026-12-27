@@ -2,7 +2,7 @@ package io.zrok.android.data
 
 import io.github.aldan9610.zrok.core.ZrokEnvironment
 import io.github.aldan9610.zrok.core.ZrokManager
-import io.github.aldan9610.zrok.core.ZrokTunnel
+import io.github.aldan9610.zrok.core.tunnel.ZrokTunnel
 
 /**
  * Single funnel for every zrok-kotlin-sdk call.
@@ -21,12 +21,17 @@ internal object SdkBridge {
             .firstOrNull { it.name == "deleteAccess" && it.parameterCount == 1 }
             ?.invoke(m, access)
 
+    /**
+     * Enables the environment. The controller base URL comes from
+     * `ZrokConfig` (see `ZrokRepository.environmentInstance`); `host` stays
+     * null so the controller records the device address, like the official
+     * CLI records `os.Hostname()`.
+     */
     suspend fun enable(
         env: ZrokEnvironment,
         accountToken: String,
         description: String,
-        apiEndpoint: String,
-    ): Any? = env.enable(accountToken, description, host = apiEndpoint)
+    ): Any? = env.enable(accountToken, description, host = null)
 
     suspend fun disable(env: ZrokEnvironment): Any? = env.disable()
 
@@ -42,8 +47,12 @@ internal object SdkBridge {
     suspend fun createUdpTunnelShare(m: ZrokManager, host: String, port: Int, isPrivate: Boolean): Any? =
         m.createUdpTunnelShare(host, port, isPrivate)
 
-    suspend fun createSocksShare(m: ZrokManager, isPrivate: Boolean): Any? =
-        m.createSocksShare(isPrivate)
+    /**
+     * SOCKS shares are private-only in the SDK (the public zrok frontend
+     * speaks HTTP, not SOCKS5), so there is no `isPrivate` switch anymore.
+     */
+    suspend fun createSocksShare(m: ZrokManager): Any? =
+        m.createSocksShare()
 
     suspend fun createDriveShare(m: ZrokManager, rootPath: String, isPrivate: Boolean): Any? =
         m.createDriveShare(rootPath, isPrivate)
@@ -63,8 +72,8 @@ internal object SdkBridge {
     suspend fun hostDrive(t: ZrokTunnel, shareToken: String, rootPath: String): Any? =
         t.hostDrive(shareToken, rootPath)
 
-    suspend fun createAccess(m: ZrokManager, shareToken: String): Any? =
-        m.createAccess(shareToken)
+    suspend fun createAccess(m: ZrokManager, shareToken: String, bindAddress: String?): Any? =
+        m.createAccess(shareToken, bindAddress)
 
     /** Opens a local listener for a private share; port 0 = ephemeral. */
     suspend fun dialShare(t: ZrokTunnel, shareToken: String, bindAddress: String): Any? =

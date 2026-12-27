@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0E1512</color>
+    <color name="zrok_green">#3DDC84</color>
+    <string name="app_name">zrok</string>
+    <string name="notif_channel">zrok tunnels</string>
+    <string name="notif_stop">Stop all</string>
+    <string name="notif_text">%1$d active tunnel(s)</string>
+    <string name="notif_title">zrok</string>
+    <style name="Theme.ZrokAndroid" parent="android:Theme.Material.Light.NoActionBar"/>
+</resources>

@@ -1,0 +1,12 @@
+io.zrok.android
+color ic_launcher_background
+color zrok_green
+drawable ic_launcher_foreground
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string notif_channel
+string notif_stop
+string notif_text
+string notif_title
+style Theme_ZrokAndroid

@@ -1,25 +1,26 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    // Compose compiler plugin, version aligned with the Kotlin embedded in
+    // AGP 9.3.1 (same as zrok-kotlin-sdk v0.3.0).
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
 android {
     namespace = "io.zrok.android"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.zrok.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
     buildTypes {
         release {
-            // v0.1.1 ships R8-off and debug-signed so the APK installs directly.
+            // v0.1.1 shipped R8-off and debug-signed so the APK installs directly.
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
@@ -29,20 +30,33 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        // Java 21: zrok-kotlin-sdk v0.3.0 is compiled with bytecode Java 21
+        // (ziti-jvm 0.36.0 requirement); AGP/D8 desugars it for minSdk 26.
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     packaging {
-        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        // ziti 0.36.0 deps (bouncycastle, jakarta.annotation, ...) ship
+        // duplicate META-INF licenses; same fix as the zrok-kotlin-sdk sample.
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/LICENSE.md",
+                "META-INF/LICENSE-notice.md",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE.md",
+                "META-INF/NOTICE.txt",
+                "META-INF/DEPENDENCIES",
+            )
+        }
     }
 }
 
 dependencies {
     // zrok Kotlin SDK: REST client (zrok-api) + business logic (zrok-core)
     // + Android encrypted state (zrok-android), from JitPack.
-    implementation("com.github.aldan9610.zrok-kotlin-sdk:zrok-android:v0.2.0")
+    implementation("com.github.reavermodels.zrok-kotlin-sdk:zrok-android:v0.3.0")
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
